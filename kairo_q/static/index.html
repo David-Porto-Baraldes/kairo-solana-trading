@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kairo Q — Exact-Rational (Q) Solana DEX Paper-Trading, Kelly Risk & RWA Arbitrage Terminal</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">Q</div>
+      <div>
+        <h1>Kairo Q <span class="ver">v1.0.0</span></h1>
+        <p class="subtitle">Zero-Float Exact-Rational (&#8474;) Solana DEX Paper-Trading, Kelly Sizing &amp; Tokenized RWA Basis Terminal</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="cg-pill" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+        <span class="dot"></span> Data Powered by CoinGecko API (<span id="cg-tier-label">pro_analyst</span>)
+      </a>
+      <button id="wallet-btn" class="btn-outline" type="button">Connect Solana Wallet</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="tab-sim" type="button">1. Exact-&#8474; Backtester &amp; Kelly Risk Desk</button>
+      <button class="tab" data-tab="tab-rwa" type="button">2. Tokenized RWA Parity &amp; SOL Perp Funding</button>
+      <button class="tab" data-tab="tab-mega" type="button">3. Solana Liquidity Megafilter &amp; Slippage Wall</button>
+    </nav>
+
+    <!-- TAB 1: BACKTESTER & KELLY RISK DESK -->
+    <section id="tab-sim" class="tab-panel active">
+      <div class="preset-bar">
+        <span class="preset-label">1-Click Live Solana Pools (Crypto &amp; Tokenized Stocks):</span>
+        <button class="chip active" data-preset="SOL_USDC_ORCA" type="button">SOL / USDC (Orca)</button>
+        <button class="chip" data-preset="NVDAX_USDC_RAYDIUM" type="button">NVDAx / USDC (Nvidia RWA)</button>
+        <button class="chip" data-preset="TSLAX_USDC_RAYDIUM" type="button">TSLAx / USDC (Tesla RWA)</button>
+        <button class="chip" data-preset="SPYX_USDC_RAYDIUM" type="button">SPYx / USDC (S&amp;P 500 ETF)</button>
+        <button class="chip" data-preset="SOL_USDC_METEORA" type="button">SOL / USDC (Meteora)</button>
+      </div>
+
+      <form id="sim-form" class="control-grid">
+        <div class="field wide">
+          <label for="inp-query">Solana Pool Address, Ticker, or Token Mint</label>
+          <input id="inp-query" type="text" value="SOL_USDC_ORCA" placeholder="e.g. SOL_USDC_ORCA, NVDAx, JUP, or Pool Base58..." />
+        </div>
+        <div class="field">
+          <label for="inp-strategy">Deterministic Rule</label>
+          <select id="inp-strategy">
+            <option value="ema_momentum" selected>5/13 EMA + VWAP Trend Filter</option>
+            <option value="vwap_reversion">Rolling VWAP Mean Reversion</option>
+            <option value="donchian_breakout">6-Bar Donchian Channel Breakout</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inp-capital">Paper Capital (USD)</label>
+          <input id="inp-capital" type="number" value="10000" min="100" step="100" />
+        </div>
+        <div class="field">
+          <label for="inp-alloc">Order Clip (% Equity)</label>
+          <input id="inp-alloc" type="number" value="25" min="1" max="95" />
+        </div>
+        <div class="field">
+          <label for="inp-maxslip">Max Slippage Cap (bps)</label>
+          <input id="inp-maxslip" type="number" value="100" min="5" max="1000" />
+        </div>
+        <div class="field">
+          <label for="inp-sl">Hard Stop-Loss (bps)</label>
+          <input id="inp-sl" type="number" value="350" min="25" max="3000" />
+        </div>
+        <div class="field action-col">
+          <button id="run-sim-btn" class="btn-primary" type="submit">Run Exact-&#8474; Simulation</button>
+        </div>
+      </form>
+
+      <div id="sim-status" class="status-banner">Loading live CoinGecko Analyst Pro OHLCV + Solana Mainnet binary mint state...</div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Final Paper Equity (Net of AMM Slippage)</span>
+          <strong id="kpi-equity" class="kpi-val">$10,000.00</strong>
+          <span id="kpi-return" class="kpi-sub">Net Return: 0.000%</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Max Drawdown &amp; Annualized Sharpe (&#8474;)</span>
+          <strong id="kpi-dd" class="kpi-val warn">0.000%</strong>
+          <span id="kpi-sharpe" class="kpi-sub">Sharpe: 0.000 · Trades: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Half-Kelly Optimal Position Size</span>
+          <strong id="kpi-kelly" class="kpi-val accent">0.00%</strong>
+          <span id="kpi-kelly-regime" class="kpi-sub">Win Rate: 0/1</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Max Order Before Slippage Cap</span>
+          <strong id="kpi-maxclip" class="kpi-val gold">$0.00</strong>
+          <span id="kpi-friction" class="kpi-sub">Deducted AMM + LP Fees: $0.00</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>72-Candle Equity &amp; Rolling VWAP Trajectory (Exact &#8474;)</h2>
+            <span id="pool-badge" class="badge">SOL / USDC</span>
+          </div>
+          <div id="chart-box" class="chart-box"></div>
+          <div class="math-proof-strip">
+            <span>Pacioli Ledger Residual: <strong id="proof-residual" class="ok">0/1 (Exact Zero)</strong></span>
+            <span>Shadow IEEE-754 Float64 Drift Intercepted: <strong id="proof-drift" class="gold">$0.0000000000</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Pre-Trade Risk Ticket &amp; On-Chain Solana Journal</h2>
+            <span id="slot-badge" class="badge">Solana Slot #—</span>
+          </div>
+          <ul id="risk-flags-list" class="risk-list"></ul>
+
+          <div class="ticket-grid">
+            <div><span>Venue &amp; Pool Reserve:</span><strong id="tk-reserve">—</strong></div>
+            <div><span>Probed Order Clip:</span><strong id="tk-probe">—</strong></div>
+            <div><span>Constant-Product Impact:</span><strong id="tk-impact">—</strong></div>
+            <div><span>Total Cost (Impact + LP Fee):</span><strong id="tk-totcost">—</strong></div>
+            <div><span>SPL Freeze Authority:</span><strong id="tk-freeze">—</strong></div>
+            <div><span>RFC 6962 Merkle Root:</span><code id="tk-merkle">—</code></div>
+          </div>
+
+          <div class="blink-box">
+            <label for="blink-url">Shareable Solana Action / Blink Ticket (`sRFC 31` + `SPL Memo v2`):</label>
+            <div class="blink-row">
+              <input id="blink-url" type="text" readonly />
+              <button id="copy-blink-btn" class="btn-outline" type="button">Copy Blink</button>
+              <button id="stamp-memo-btn" class="btn-primary" type="button">Stamp Ticket On-Chain</button>
+            </div>
+            <p id="memo-preview" class="memo-preview"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Audited Paper Trade Execution Ledger (Every Fill Includes Real AMM Slippage + DEX Fee + Solana L1 Fee)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Entry UTC</th>
+                <th>Exit UTC</th>
+                <th>Entry Price</th>
+                <th>Exit Price</th>
+                <th>Notional</th>
+                <th>Exit Cost (bps)</th>
+                <th>Net PnL ($)</th>
+                <th>Exact Return (p/q &#8712; &#8474;)</th>
+                <th>Exit Trigger</th>
+              </tr>
+            </thead>
+            <tbody id="trades-tbody">
+              <tr><td colspan="10" class="empty">Run simulation to inspect trade-by-trade execution fills.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TOKENIZED RWA & PERP FUNDING -->
+    <section id="tab-rwa" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Solana Tokenized Stocks &amp; ETFs (`xStocks` RWA) vs. Global Reference Parity</h2>
+          <button id="refresh-rwa-btn" class="btn-outline" type="button">Refresh Live Parity</button>
+        </div>
+        <p class="panel-note">
+          Compares live Solana DEX execution prices (`/onchain/networks/solana/pools/{address}`) against highest-volume global reference tickers (`/rwas/{id}/tickers`) and deducts exact Constant-Product slippage + LP fees for a $2,500 clip to separate <strong>real actionable arbitrage</strong> from <strong>illiquid mirages</strong>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>RWA Asset</th>
+                <th>Solana DEX</th>
+                <th>Pool Reserve</th>
+                <th>Solana Price</th>
+                <th>Reference Price (Venue)</th>
+                <th>Raw Spread</th>
+                <th>$2.5k Friction</th>
+                <th>Net Capturable Edge</th>
+                <th>Max 100-bps Clip</th>
+                <th>Risk Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="rwa-tbody">
+              <tr><td colspan="10" class="empty">Click tab or Refresh to load live Solana RWA parity matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>SOL Perpetual Futures Funding Rate &amp; Cash-and-Carry Basis Matrix (`/derivatives`)</h2>
+          <span id="sol-spot-badge" class="badge">SOL Spot: $—</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Derivatives Venue</th>
+                <th>Contract</th>
+                <th>Perp Price</th>
+                <th>SOL Spot</th>
+                <th>Spot-Perp Basis (bps)</th>
+                <th>8h Funding Rate</th>
+                <th>Implied Annual Carry (APR)</th>
+                <th>Open Interest (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="perp-tbody">
+              <tr><td colspan="8" class="empty">Loading live SOL perpetual basis...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEGAFILTER -->
+    <section id="tab-mega" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Solana DEX Liquidity Megafilter (`checks=good_gt_score` &amp; Exact Slippage Walls)</h2>
+          <button id="refresh-mega-btn" class="btn-outline" type="button">Scan Live Megafilter</button>
+        </div>
+        <p class="panel-note">
+          Live Solana pools passing CoinGecko Pro <code>/onchain/pools/megafilter</code> trust &amp; reserve floors, enriched with exact Constant-Product impact for a $5,000 clip and 1-click backtest launch.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>DEX</th>
+                <th>Spot Price</th>
+                <th>Pool Reserve (USD)</th>
+                <th>24h Volume (USD)</th>
+                <th>24h Vol/TVL</th>
+                <th>Impact @ $5k</th>
+                <th>Max 100-bps Order</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="mega-tbody">
+              <tr><td colspan="9" class="empty">Click Scan Live Megafilter to query active Solana pools...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <strong>Market, OHLCV, RWA &amp; Derivatives Data Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a></strong> · On-Chain State &amp; Trade Journal Powered by <strong>Solana Mainnet-Beta (`SPL Memo v2` &amp; `sRFC 31` Blinks)</strong>.
+    </div>
+    <div class="disclaimer">
+      Methodology Disclosure: All paper-trading PnL, Constant-Product slippage curves, Fractional Kelly position sizes, and RWA net-arbitrage verdicts are independent deterministic calculations in &#8474; by Kairo Q (not CoinGecko fields and not financial advice).
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
