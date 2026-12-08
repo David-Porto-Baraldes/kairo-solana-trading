@@ -11,6 +11,7 @@
 > `100%` of this standalone repository (`kairo-solana-trading`) was designed and built **from scratch starting December 8, 2026** (within the Dec 1 – Dec 15, 2026 build window) under the **Apache-2.0** license specifically for the **Trading & Financial Markets** lens: *"are the numbers right, and is the risk handled?"* Market, OHLCV, RWA & derivatives data are **[Powered by CoinGecko API](https://www.coingecko.com/en/api)**.
 >
 > - **🌐 Live Production Trading & Risk Terminal (`pro_analyst` active):** https://kairo-solana-trading-952479300704.europe-west1.run.app
+> - **🎬 43-Second Live Mainnet Demo Video (1080p HD):** https://youtu.be/7w4d_OU-yCo
 > - **⚡ Live Solana Actions Manifest (`sRFC 31`):** https://kairo-solana-trading-952479300704.europe-west1.run.app/actions.json
 > - **🔗 Example Shareable Solana Risk Ticket Blink:** https://kairo-solana-trading-952479300704.europe-west1.run.app/ticket/SOL_USDC_ORCA
 
